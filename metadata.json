@@ -1,0 +1,6 @@
+{
+  "name": "Entre Risas y Cuentas",
+  "description": "Aula virtual moderna para la Fundación Universitaria Entre Risas y Cuentas, dedicada a estudios técnicos administrativos con énfasis en nuevas tecnologías.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
