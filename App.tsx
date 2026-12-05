@@ -260,6 +260,19 @@ export default function App() {
 
   const handleAuthenticated = (newSession: AuthSession) => {
     const defaultRoute = authService.getDefaultRouteId(newSession.user.role);
+    const accessLabel = new Date().toLocaleTimeString('es-CO', {
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+    setInstitutionalUsers((prev) => {
+      const next = prev.map((u) =>
+        u.id === newSession.user.id
+          ? { ...u, lastAccess: `Activo hoy (${accessLabel})` }
+          : u
+      );
+      accountSecurityService.saveInstitutionalUsers(next);
+      return next;
+    });
     setSession(newSession);
     setActiveRouteId(defaultRoute);
     setSelectedCourseId(null);
@@ -269,8 +282,17 @@ export default function App() {
       newSession,
       defaultRoute,
       'Permitido',
-      'Inicio de sesión verificado mediante credenciales institucionales.'
+      'Inicio de sesión verificado con el directorio institucional.'
     );
+  };
+
+  const handleSwitchDirectoryUser = (targetUser: InstitutionalUserRecord) => {
+    const res = accountSecurityService.authenticateDirectoryUserInMockMode(targetUser);
+    if (!res.ok) {
+      setSwitchNotice(res.error);
+      return;
+    }
+    handleAuthenticated(res.session);
   };
 
   const handleLogout = () => {
@@ -790,7 +812,11 @@ export default function App() {
       );
       return;
     }
-    setInstitutionalUsers((prev) => [newUser, ...prev]);
+    setInstitutionalUsers((prev) => {
+      const next = [newUser, ...prev];
+      accountSecurityService.saveInstitutionalUsers(next);
+      return next;
+    });
     appendAuditEntry(
       session,
       'adm-usuarios',
@@ -806,9 +832,11 @@ export default function App() {
     if (!session || !accountSecurityService.isAdminAuthorized(session)) {
       return;
     }
-    setInstitutionalUsers((prev) =>
-      prev.map((u) => (u.id === updatedUser.id ? updatedUser : u))
-    );
+    setInstitutionalUsers((prev) => {
+      const next = prev.map((u) => (u.id === updatedUser.id ? updatedUser : u));
+      accountSecurityService.saveInstitutionalUsers(next);
+      return next;
+    });
     appendAuditEntry(session, 'adm-usuarios', 'Permitido', auditNote);
   };
 
@@ -816,9 +844,11 @@ export default function App() {
     if (!session || updatedUser.id !== session.user.id) {
       return;
     }
-    setInstitutionalUsers((prev) =>
-      prev.map((u) => (u.id === updatedUser.id ? updatedUser : u))
-    );
+    setInstitutionalUsers((prev) => {
+      const next = prev.map((u) => (u.id === updatedUser.id ? updatedUser : u));
+      accountSecurityService.saveInstitutionalUsers(next);
+      return next;
+    });
     appendAuditEntry(
       session,
       session.user.role === UserRole.DOCENTE ? 'doc-perfil' : 'est-perfil',
@@ -1377,6 +1407,8 @@ export default function App() {
           onNavigate={handleNavigate}
           onLogout={handleLogout}
           onOpenMobileMenu={() => setMobileMenuOpen(true)}
+          directoryUsers={institutionalUsers}
+          onSwitchDirectoryUser={handleSwitchDirectoryUser}
         />
 
         <main className="flex-1 p-3.5 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
